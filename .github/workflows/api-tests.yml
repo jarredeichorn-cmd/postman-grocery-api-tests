@@ -1,0 +1,44 @@
+name: API tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 13 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  newman:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install Newman
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Run API tests
+        run: |
+          newman run collections/grocery-store-api-tests.postman_collection.json \
+            -e environments/grocery-public.postman_environment.json \
+            -r cli,htmlextra \
+            --reporter-htmlextra-export newman/report.html \
+            --reporter-htmlextra-title "Grocery Store API Tests"
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-report
+          path: newman/report.html
+          if-no-files-found: warn
+          retention-days: 14
